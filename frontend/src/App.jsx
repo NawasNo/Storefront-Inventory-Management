@@ -139,6 +139,15 @@ const App = () => {
     }
   };
 
+  const handleSessionExpired = () => {
+    setUser(null);
+    setCart([]);
+    setSelectedProductId(null);
+    setCurrentPage('login');
+    setAuthError('Your session has expired. Please sign in again.');
+    window.scrollTo(0, 0);
+  };
+
   const handleLogout = async () => {
     setAuthError('');
 
@@ -149,6 +158,11 @@ const App = () => {
       setCart([]);
       handleLoginPage();
     } catch (error) {
+      if (error.status === 401) {
+        handleSessionExpired();
+        return;
+      }
+
       setAuthError(error.message);
     }
   };
@@ -263,6 +277,104 @@ const App = () => {
     ));
   };
 
+  const renderPage = () => {
+    if (sessionLoading) {
+      return (
+        <section className="auth-page">
+          <p>Loading...</p>
+        </section>
+      );
+    }
+
+    if (!user) {
+      if (currentPage === 'register') {
+        return (
+          <Register
+            onRegister={handleRegister}
+            onLogin={handleLoginPage}
+            error={authError}
+            loading={authLoading}
+          />
+        );
+      }
+
+      return (
+        <Login
+          onLogin={handleLogin}
+          onRegister={handleRegisterPage}
+          error={authError}
+          loading={authLoading}
+        />
+      );
+    }
+
+    if (currentPage === 'admin' && user.role === 'admin') {
+      return (
+        <AdminProducts
+          products={products}
+          onSave={handleSaveProduct}
+          onDeactivate={handleDeactivateProduct}
+          onBack={handleStorefront}
+        />
+      );
+    }
+
+    if (currentPage === 'cart') {
+      return (
+        <ShoppingCart
+          cart={cart}
+          products={products}
+          onUpdateQuantity={handleUpdateCartQuantity}
+          onRemove={handleRemoveFromCart}
+          onBack={handleStorefront}
+        />
+      );
+    }
+
+    if (currentPage === 'details' && selectedProduct) {
+      return (
+        <ProductDetails
+          product={selectedProduct}
+          onBack={handleStorefront}
+          onAddToCart={handleAddToCart}
+        />
+      );
+    }
+
+    return (
+      <>
+        <section className="welcome-section" id="home">
+          <p className="eyebrow">ELECTRONICS & ACCESSORIES</p>
+          <h1>Welcome to TechStore</h1>
+          <p>
+            Explore our collection of electronics and accessories
+            for your everyday needs.
+          </p>
+          <a className="shop-button" href="#products">
+            Shop Products
+          </a>
+        </section>
+
+        <section className="products-section" id="products">
+          <div className="section-heading">
+            <h2>Our Products</h2>
+            <p>Browse our available electronics and accessories.</p>
+          </div>
+
+          <div className="product-grid">
+            {activeProducts.map((product) => (
+              <ProductCard
+                key={product.product_id}
+                product={product}
+                onSelect={handleSelectProduct}
+              />
+            ))}
+          </div>
+        </section>
+      </>
+    );
+  };
+
   return (
     <>
       <header className="site-header">
@@ -315,6 +427,7 @@ const App = () => {
                     type="button"
                     className="admin-nav-button"
                     onClick={handleLoginPage}
+                    disabled={authLoading}
                   >
                     Sign In
                   </button>
@@ -323,6 +436,7 @@ const App = () => {
                     type="button"
                     className="admin-nav-button"
                     onClick={handleRegisterPage}
+                    disabled={authLoading}
                   >
                     Register
                   </button>
@@ -339,79 +453,7 @@ const App = () => {
           </p>
         )}
 
-        {sessionLoading ? (
-          <section className="auth-page">
-            <p>Loading...</p>
-          </section>
-        ) : !user ? (
-          currentPage === 'register' ? (
-            <Register
-              onRegister={handleRegister}
-              onLogin={handleLoginPage}
-              error={authError}
-              loading={authLoading}
-            />
-          ) : (
-            <Login
-              onLogin={handleLogin}
-              onRegister={handleRegisterPage}
-              error={authError}
-              loading={authLoading}
-            />
-          )
-        ) : currentPage === 'admin' && user.role === 'admin' ? (
-          <AdminProducts
-            products={products}
-            onSave={handleSaveProduct}
-            onDeactivate={handleDeactivateProduct}
-            onBack={handleStorefront}
-          />
-        ) : currentPage === 'cart' ? (
-          <ShoppingCart
-            cart={cart}
-            products={products}
-            onUpdateQuantity={handleUpdateCartQuantity}
-            onRemove={handleRemoveFromCart}
-            onBack={handleStorefront}
-          />
-        ) : currentPage === 'details' && selectedProduct ? (
-          <ProductDetails
-            product={selectedProduct}
-            onBack={handleStorefront}
-            onAddToCart={handleAddToCart}
-          />
-        ) : (
-          <>
-            <section className="welcome-section" id="home">
-              <p className="eyebrow">ELECTRONICS & ACCESSORIES</p>
-              <h1>Welcome to TechStore</h1>
-              <p>
-                Explore our collection of electronics and accessories
-                for your everyday needs.
-              </p>
-              <a className="shop-button" href="#products">
-                Shop Products
-              </a>
-            </section>
-
-            <section className="products-section" id="products">
-              <div className="section-heading">
-                <h2>Our Products</h2>
-                <p>Browse our available electronics and accessories.</p>
-              </div>
-
-              <div className="product-grid">
-                {activeProducts.map((product) => (
-                  <ProductCard
-                    key={product.product_id}
-                    product={product}
-                    onSelect={handleSelectProduct}
-                  />
-                ))}
-              </div>
-            </section>
-          </>
-        )}
+        {renderPage()}
       </main>
 
       <footer className="site-footer">

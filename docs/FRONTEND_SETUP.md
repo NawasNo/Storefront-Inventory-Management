@@ -97,11 +97,19 @@ Both the frontend and backend should be running when testing the application.
 
 ### API Proxy
 
-The Vite configuration forwards requests starting with `/api` to the backend at `http://localhost:5001`.
+The Vite configuration forwards requests starting with `/api` to the backend.
 
-This allows the frontend to communicate with the backend using relative API URLs.
+By default, the backend URL is `http://localhost:5001`.
 
-The proxy is configured in `frontend/vite.config.js` and is used during development.
+The backend URL can be customized by creating a `.env` file inside the `frontend/` directory and adding:
+
+    BACKEND_URL=http://localhost:5001
+
+This allows the backend URL to be changed without modifying the Vite configuration.
+
+Restart the frontend development server after changing the environment variable.
+
+The proxy is configured in `frontend/vite.config.js` and is used during development only.
 
 ---
 

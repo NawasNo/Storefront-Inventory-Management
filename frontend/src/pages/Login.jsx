@@ -71,6 +71,7 @@ const Login = ({
             type="button"
             className="auth-link"
             onClick={onRegister}
+            disabled={loading}
           >
             Create an Account
           </button>

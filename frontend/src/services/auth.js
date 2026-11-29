@@ -10,10 +10,25 @@ const request = async (endpoint, method = 'GET', body) => {
     ...(body && { body: JSON.stringify(body) }),
   });
 
-  const data = await response.json();
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
 
   if (!response.ok) {
-    throw new Error(data.message || 'Authentication request failed.');
+    const error = new Error(
+      data?.message || 'Authentication request failed.',
+    );
+
+    error.status = response.status;
+    throw error;
+  }
+
+  if (!data) {
+    throw new Error('Invalid response from the server.');
   }
 
   return data;
