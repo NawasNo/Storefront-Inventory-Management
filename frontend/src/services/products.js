@@ -10,10 +10,25 @@ const request = async (endpoint, method = 'GET', body) => {
     ...(body && { body: JSON.stringify(body) }),
   });
 
-  const data = await response.json();
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
 
   if (!response.ok) {
-    throw new Error(data.message || 'Product request failed.');
+    const error = new Error(
+      data?.message || 'Product request failed.',
+    );
+
+    error.status = response.status;
+    throw error;
+  }
+
+  if (!data) {
+    throw new Error('Invalid response from the server.');
   }
 
   return data;
@@ -36,5 +51,5 @@ export const createProduct = (productData) => (
 );
 
 export const updateProduct = (productId, productData) => (
-  request(`/${productId}`, 'PUT', productData)
+  request(`/${productId}`, 'PATCH', productData)
 );

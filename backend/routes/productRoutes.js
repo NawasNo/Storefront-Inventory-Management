@@ -23,6 +23,6 @@ router.get('/:id', requireAuth, getProductById);
 
 router.post('/', requireAuth, requireAdmin, createProduct);
 
-router.put('/:id', requireAuth, requireAdmin, updateProduct);
+router.patch('/:id', requireAuth, requireAdmin, updateProduct);
 
 module.exports = router;

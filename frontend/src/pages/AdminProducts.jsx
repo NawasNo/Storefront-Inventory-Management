@@ -20,6 +20,7 @@ const AdminProducts = ({
 }) => {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm);
+  const [originalForm, setOriginalForm] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -27,6 +28,7 @@ const AdminProducts = ({
   const handleAdd = () => {
     setEditingId(null);
     setForm({ ...emptyForm });
+    setOriginalForm(null);
     setError('');
     setShowForm(true);
   };
@@ -34,7 +36,7 @@ const AdminProducts = ({
   const handleEdit = (product) => {
     setEditingId(product.product_id);
 
-    setForm({
+    const productForm = {
       sku: product.sku,
       name: product.name,
       description: product.description || '',
@@ -43,8 +45,10 @@ const AdminProducts = ({
       category: product.category || '',
       image_url: product.image_url || '',
       is_active: product.is_active,
-    });
+    };
 
+    setForm(productForm);
+    setOriginalForm(productForm);
     setError('');
     setShowForm(true);
   };
@@ -102,14 +106,41 @@ const AdminProducts = ({
       is_active: form.is_active,
     };
 
+    let dataToSave = productData;
+
+    if (editingId !== null && originalForm) {
+      const originalData = {
+        sku: originalForm.sku.trim(),
+        name: originalForm.name.trim(),
+        description: originalForm.description.trim(),
+        price_cents: Math.round(Number(originalForm.price) * 100),
+        stock_quantity: Number(originalForm.stock_quantity),
+        category: originalForm.category.trim(),
+        image_url: originalForm.image_url.trim(),
+        is_active: originalForm.is_active,
+      };
+
+      dataToSave = Object.fromEntries(
+        Object.entries(productData).filter(
+          ([key, value]) => value !== originalData[key],
+        ),
+      );
+
+      if (Object.keys(dataToSave).length === 0) {
+        setError('No changes were made.');
+        return;
+      }
+    }
+
     setSaving(true);
 
     try {
-      await onSave(productData, editingId);
+      await onSave(dataToSave, editingId);
 
       setShowForm(false);
       setEditingId(null);
       setForm({ ...emptyForm });
+      setOriginalForm(null);
       setError('');
     } catch (requestError) {
       setError(requestError.message);
@@ -118,11 +149,11 @@ const AdminProducts = ({
     }
   };
 
-
   const handleCancel = () => {
     setShowForm(false);
     setEditingId(null);
     setForm({ ...emptyForm });
+    setOriginalForm(null);
     setError('');
   };
 
