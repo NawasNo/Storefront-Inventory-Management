@@ -119,6 +119,7 @@ const Register = ({
             type="button"
             className="auth-link"
             onClick={onLogin}
+            disabled={loading}
           >
             Sign In
           </button>
