@@ -149,20 +149,26 @@ const addCartItem = (req, res) => {
         };
       }
 
-      db.prepare(
-        `
-        INSERT INTO cart_items (cart_id, product_id, quantity)
-        VALUES (?, ?, ?)
-        ON CONFLICT(cart_id, product_id)
-        DO UPDATE SET quantity = excluded.quantity
-      `,
-      ).run(cart.cart_id, productId, newQuantity);
+      const cartItem = db
+        .prepare(
+          `
+  INSERT INTO cart_items (cart_id, product_id, quantity)
+  VALUES (?, ?, ?)
+  ON CONFLICT(cart_id, product_id)
+  DO UPDATE SET quantity = excluded.quantity
+  RETURNING cart_items_id
+`,
+        )
+        .get(cart.cart_id, productId, newQuantity);
 
       updateCartTimestamp(cart.cart_id);
 
       return {
-        status: 201,
-        message: 'Product added to cart successfully.',
+        status: existingItem ? 200 : 201,
+        message: existingItem
+          ? 'Cart item quantity updated successfully.'
+          : 'Product added to cart successfully.',
+        cart_items_id: cartItem.cart_items_id,
         product_id: productId,
         quantity: newQuantity,
       };
