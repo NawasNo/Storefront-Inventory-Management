@@ -6,6 +6,7 @@ const db = require('./config/database');
 const authRoutes = require('./routes/authRoutes');
 const sessionMiddleware = require('./config/session');
 const cartRoutes = require('./routes/cartRoutes');
+const orderRoutes = require('./routes/orderRoutes');
 const productRoutes = require('./routes/productRoutes');
 
 const app = express();
@@ -24,6 +25,7 @@ app.use(sessionMiddleware);
 
 app.use('/api/auth', authRoutes);
 app.use('/api/cart', cartRoutes);
+app.use('/api/orders', orderRoutes);
 app.use('/api/products', productRoutes);
 
 app.get('/api/health', (req, res) => {
