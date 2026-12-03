@@ -65,7 +65,9 @@ npm ci
 
 The backend needs to be running for authentication, product retrieval, and product management to work.
 
-Follow the instructions in `docs/DATABASE_SETUP.md` to set up the database and environment variables.
+Follow the instructions in the [Backend Setup and Testing Guide](BACKEND_SETUP.md) to configure and run the backend.
+
+For database initialization and sample data, refer to the [Database Setup and Testing Guide](DATABASE_SETUP.md).
 
 From the `backend/` directory, run:
 
@@ -305,11 +307,11 @@ Direct customer requests to product creation and update endpoints require additi
 
 ### Backend Integration Testing
 
-During authentication and product management testing, the backend referenced a shopping cart route that was still being developed.
+During the initial frontend development phase, the Shopping Cart API was still under development.
 
-The cart route import and registration in `backend/app.js` were temporarily disabled for local testing.
+The Shopping Cart and Order Processing APIs have now been implemented and registered in the backend application.
 
-The shopping cart route must be available before the backend can start with its original configuration.
+Frontend integration with these APIs, including persistent shopping carts, order submission, and automatic inventory deduction, requires verification through end-to-end testing.
 
 ### Current Limitations
 
