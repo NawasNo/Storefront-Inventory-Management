@@ -1,5 +1,13 @@
 
-const ProductDetails = ({ product, onBack, onAddToCart }) => {
+const ProductDetails = ({
+  product,
+  isCustomer,
+  cartLoading,
+  cartUpdating,
+  cartError,
+  onBack,
+  onAddToCart,
+}) => {
   const price = (product.price_cents / 100).toFixed(2);
   const inStock = product.stock_quantity > 0;
 
@@ -55,14 +63,24 @@ const ProductDetails = ({ product, onBack, onAddToCart }) => {
             </p>
           </div>
 
-          <button
-            type="button"
-            className="cart-primary-button"
-            disabled={!inStock}
-            onClick={() => onAddToCart(product.product_id)}
-          >
-            {inStock ? 'Add to Cart' : 'Out of Stock'}
-          </button>
+          {isCustomer && (
+            <>
+              <button
+                type="button"
+                className="cart-primary-button"
+                disabled={!inStock || cartLoading || cartUpdating}
+                onClick={() => onAddToCart(product.product_id)}
+              >
+                {inStock ? 'Add to Cart' : 'Out of Stock'}
+              </button>
+
+              {cartError && (
+                <p className="auth-error" role="alert">
+                  {cartError}
+                </p>
+              )}
+            </>
+          )}
         </div>
       </div>
     </section>
