@@ -39,6 +39,7 @@ const App = () => {
   const [cart, setCart] = useState([]);
   const [cartLoading, setCartLoading] = useState(true);
   const [cartError, setCartError] = useState('');
+  const [cartRetrievalFailed, setCartRetrievalFailed] = useState(false);
   const [cartUpdating, setCartUpdating] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
@@ -52,14 +53,14 @@ const App = () => {
   const [authLoading, setAuthLoading] = useState(false);
   const [sessionLoading, setSessionLoading] = useState(true);
 
-  const handleSessionExpired = useCallback(() => {
-    setUser(null);
+  const resetApplicationState = useCallback(() => {
     setProducts([]);
     setProductsLoading(true);
     setProductsError('');
     setCart([]);
     setCartLoading(true);
     setCartError('');
+    setCartRetrievalFailed(false);
     setCartUpdating(false);
     setCheckoutLoading(false);
     setCheckoutError('');
@@ -68,11 +69,16 @@ const App = () => {
     setOrdersLoading(false);
     setOrdersError('');
     setSelectedOrder(null);
+  }, []);
+
+  const handleSessionExpired = useCallback(() => {
+    setUser(null);
+    resetApplicationState();
     setSelectedProductId(null);
     setCurrentPage('login');
     setAuthError('Your session has expired. Please sign in again.');
     window.scrollTo(0, 0);
-  }, []);
+  }, [resetApplicationState]);
 
   useEffect(() => {
     const checkSession = async () => {
@@ -146,6 +152,7 @@ const App = () => {
         if (!cancelled) {
           setCart(data.items);
           setCartError('');
+          setCartRetrievalFailed(false);
         }
       } catch (error) {
         if (!cancelled) {
@@ -155,6 +162,7 @@ const App = () => {
           }
 
           setCartError(error.message);
+          setCartRetrievalFailed(true);
         }
       } finally {
         if (!cancelled) {
@@ -244,20 +252,7 @@ const App = () => {
     try {
       const data = await login(credentials);
 
-      setProducts([]);
-      setProductsLoading(true);
-      setProductsError('');
-      setCart([]);
-      setCartLoading(true);
-      setCartError('');
-      setCartUpdating(false);
-      setCheckoutLoading(false);
-      setCheckoutError('');
-      setCompletedOrder(null);
-      setOrders([]);
-      setOrdersLoading(false);
-      setOrdersError('');
-      setSelectedOrder(null);
+      resetApplicationState();
       setUser(data.user);
       setSelectedProductId(null);
       setCurrentPage('storefront');
@@ -294,20 +289,7 @@ const App = () => {
       await logout();
 
       setUser(null);
-      setProducts([]);
-      setProductsLoading(true);
-      setProductsError('');
-      setCart([]);
-      setCartLoading(true);
-      setCartError('');
-      setCartUpdating(false);
-      setCheckoutLoading(false);
-      setCheckoutError('');
-      setCompletedOrder(null);
-      setOrders([]);
-      setOrdersLoading(false);
-      setOrdersError('');
-      setSelectedOrder(null);
+      resetApplicationState();
       handleLoginPage();
     } catch (error) {
       if (error.status === 401) {
@@ -319,7 +301,7 @@ const App = () => {
     }
   };
 
-  const handleCartOperation = async (operation) => {
+  const handleRetryCart = async () => {
     if (
       !user
       || user.role !== 'customer'
@@ -330,14 +312,62 @@ const App = () => {
       return;
     }
 
+    setCartLoading(true);
+    setCartError('');
+
+    try {
+      const data = await getCart();
+
+      setCart(data.items);
+      setCartRetrievalFailed(false);
+    } catch (error) {
+      if (error.status === 401) {
+        handleSessionExpired();
+        return;
+      }
+
+      setCartError(error.message);
+      setCartRetrievalFailed(true);
+    } finally {
+      setCartLoading(false);
+    }
+  };
+
+  const handleCartOperation = async (operation) => {
+    if (
+      !user
+      || user.role !== 'customer'
+      || cartLoading
+      || cartRetrievalFailed
+      || cartUpdating
+      || checkoutLoading
+    ) {
+      return;
+    }
+
     setCartUpdating(true);
     setCartError('');
+    setCheckoutError('');
 
     try {
       await operation();
 
-      const data = await getCart();
-      setCart(data.items);
+      try {
+        const data = await getCart();
+
+        setCart(data.items);
+        setCartRetrievalFailed(false);
+      } catch (error) {
+        if (error.status === 401) {
+          handleSessionExpired();
+          return;
+        }
+
+        setCartRetrievalFailed(true);
+        setCartError(
+          'Your cart was updated, but could not be refreshed. Please retry loading your cart.',
+        );
+      }
     } catch (error) {
       if (error.status === 401) {
         handleSessionExpired();
@@ -379,6 +409,7 @@ const App = () => {
       !user
       || user.role !== 'customer'
       || cartLoading
+      || cartRetrievalFailed
       || cartUpdating
       || checkoutLoading
       || cart.length === 0
@@ -420,13 +451,17 @@ const App = () => {
       if (error.status === 409) {
         try {
           const data = await getCart();
+
           setCart(data.items);
+          setCartRetrievalFailed(false);
+          setCartError('');
         } catch (cartRefreshError) {
           if (cartRefreshError.status === 401) {
             handleSessionExpired();
             return;
           }
 
+          setCartRetrievalFailed(true);
           setCartError(cartRefreshError.message);
         }
       }
@@ -610,8 +645,10 @@ const App = () => {
           loading={cartLoading}
           updating={cartUpdating || checkoutLoading}
           error={cartError}
+          retrievalFailed={cartRetrievalFailed}
           checkoutLoading={checkoutLoading}
           checkoutError={checkoutError}
+          onRetry={handleRetryCart}
           onCheckout={handleCheckout}
           onUpdateQuantity={handleUpdateCartQuantity}
           onRemove={handleRemoveFromCart}
@@ -626,7 +663,7 @@ const App = () => {
           product={selectedProduct}
           isCustomer={user.role === 'customer'}
           cartLoading={cartLoading}
-          cartUpdating={cartUpdating}
+          cartUpdating={cartUpdating || cartRetrievalFailed}
           cartError={cartError}
           onBack={handleStorefront}
           onAddToCart={handleAddToCart}

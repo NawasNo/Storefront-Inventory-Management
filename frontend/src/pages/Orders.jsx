@@ -9,28 +9,21 @@ const Orders = ({
 }) => {
   const formatPrice = (cents) => `$${(cents / 100).toFixed(2)}`;
 
-  return (
-    <section className="shopping-cart-page">
-      <button
-        type="button"
-        className="back-button"
-        disabled={loading}
-        onClick={selectedOrder ? onBackToOrders : onBack}
-      >
-        {selectedOrder ? '← Back to Orders' : '← Continue Shopping'}
-      </button>
+  const renderOrders = () => {
+    if (loading) {
+      return <p>Loading orders...</p>;
+    }
 
-      <h1>{selectedOrder ? 'Order Details' : 'Order History'}</h1>
-
-      {error && (
+    if (error) {
+      return (
         <p className="auth-error" role="alert">
           {error}
         </p>
-      )}
+      );
+    }
 
-      {loading ? (
-        <p>Loading orders...</p>
-      ) : selectedOrder ? (
+    if (selectedOrder) {
+      return (
         <div className="cart-summary">
           <h2>Order #{selectedOrder.order_id}</h2>
 
@@ -66,32 +59,53 @@ const Orders = ({
             </strong>
           </p>
         </div>
-      ) : orders.length === 0 ? (
-        <p>You have not placed any orders yet.</p>
-      ) : (
-        <div className="cart-items">
-          {orders.map((order) => (
-            <div className="cart-item" key={order.order_id}>
-              <div className="cart-item-info">
-                <h2>Order #{order.order_id}</h2>
-                <p>Order Date: {order.created_at}</p>
-                <p>Status: {order.status}</p>
-                <p>
-                  Total: {formatPrice(order.total_amount_cents)}
-                </p>
-              </div>
+      );
+    }
 
-              <button
-                type="button"
-                className="cart-primary-button"
-                onClick={() => onSelectOrder(order.order_id)}
-              >
-                View Details
-              </button>
+    if (orders.length === 0) {
+      return <p>You have not placed any orders yet.</p>;
+    }
+
+    return (
+      <div className="cart-items">
+        {orders.map((order) => (
+          <div className="cart-item" key={order.order_id}>
+            <div className="cart-item-info">
+              <h2>Order #{order.order_id}</h2>
+              <p>Order Date: {order.created_at}</p>
+              <p>Status: {order.status}</p>
+              <p>
+                Total: {formatPrice(order.total_amount_cents)}
+              </p>
             </div>
-          ))}
-        </div>
-      )}
+
+            <button
+              type="button"
+              className="cart-primary-button"
+              onClick={() => onSelectOrder(order.order_id)}
+            >
+              View Details
+            </button>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  return (
+    <section className="shopping-cart-page">
+      <button
+        type="button"
+        className="back-button"
+        disabled={loading}
+        onClick={selectedOrder ? onBackToOrders : onBack}
+      >
+        {selectedOrder ? '← Back to Orders' : '← Continue Shopping'}
+      </button>
+
+      <h1>{selectedOrder ? 'Order Details' : 'Order History'}</h1>
+
+      {renderOrders()}
     </section>
   );
 };
