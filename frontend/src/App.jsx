@@ -4,6 +4,8 @@ import ProductCard from './components/ProductCard';
 import ProductDetails from './pages/ProductDetails';
 import AdminProducts from './pages/AdminProducts';
 import ShoppingCart from './pages/ShoppingCart';
+import OrderConfirmation from './pages/OrderConfirmation';
+import Orders from './pages/Orders';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import {
@@ -15,6 +17,17 @@ import {
   createProduct,
   updateProduct,
 } from './services/products';
+import {
+  getCart,
+  addCartItem,
+  updateCartItem,
+  removeCartItem,
+} from './services/cart';
+import {
+  checkout,
+  getOrders,
+  getOrderById,
+} from './services/orders';
 import './App.css';
 
 const App = () => {
@@ -24,22 +37,48 @@ const App = () => {
   const [selectedProductId, setSelectedProductId] = useState(null);
   const [currentPage, setCurrentPage] = useState('login');
   const [cart, setCart] = useState([]);
+  const [cartLoading, setCartLoading] = useState(true);
+  const [cartError, setCartError] = useState('');
+  const [cartRetrievalFailed, setCartRetrievalFailed] = useState(false);
+  const [cartUpdating, setCartUpdating] = useState(false);
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [checkoutError, setCheckoutError] = useState('');
+  const [completedOrder, setCompletedOrder] = useState(null);
+  const [orders, setOrders] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState('');
+  const [selectedOrder, setSelectedOrder] = useState(null);
   const [user, setUser] = useState(null);
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
   const [sessionLoading, setSessionLoading] = useState(true);
 
-  const handleSessionExpired = useCallback(() => {
-    setUser(null);
+  const resetApplicationState = useCallback(() => {
     setProducts([]);
     setProductsLoading(true);
     setProductsError('');
     setCart([]);
+    setCartLoading(true);
+    setCartError('');
+    setCartRetrievalFailed(false);
+    setCartUpdating(false);
+    setCheckoutLoading(false);
+    setCheckoutError('');
+    setCompletedOrder(null);
+    setOrders([]);
+    setOrdersLoading(false);
+    setOrdersError('');
+    setSelectedOrder(null);
+  }, []);
+
+  const handleSessionExpired = useCallback(() => {
+    setUser(null);
+    resetApplicationState();
     setSelectedProductId(null);
     setCurrentPage('login');
     setAuthError('Your session has expired. Please sign in again.');
     window.scrollTo(0, 0);
-  }, []);
+  }, [resetApplicationState]);
 
   useEffect(() => {
     const checkSession = async () => {
@@ -99,6 +138,46 @@ const App = () => {
     };
   }, [user, handleSessionExpired]);
 
+  useEffect(() => {
+    if (!user || user.role !== 'customer') {
+      return undefined;
+    }
+
+    let cancelled = false;
+
+    const loadCart = async () => {
+      try {
+        const data = await getCart();
+
+        if (!cancelled) {
+          setCart(data.items);
+          setCartError('');
+          setCartRetrievalFailed(false);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          if (error.status === 401) {
+            handleSessionExpired();
+            return;
+          }
+
+          setCartError(error.message);
+          setCartRetrievalFailed(true);
+        }
+      } finally {
+        if (!cancelled) {
+          setCartLoading(false);
+        }
+      }
+    };
+
+    loadCart();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, handleSessionExpired]);
+
   const cartCount = cart.reduce(
     (total, item) => total + item.quantity,
     0,
@@ -143,7 +222,7 @@ const App = () => {
   };
 
   const handleCart = () => {
-    if (!user) {
+    if (!user || user.role !== 'customer') {
       return;
     }
 
@@ -173,9 +252,7 @@ const App = () => {
     try {
       const data = await login(credentials);
 
-      setProducts([]);
-      setProductsLoading(true);
-      setProductsError('');
+      resetApplicationState();
       setUser(data.user);
       setSelectedProductId(null);
       setCurrentPage('storefront');
@@ -202,16 +279,17 @@ const App = () => {
   };
 
   const handleLogout = async () => {
+    if (cartUpdating || checkoutLoading || ordersLoading) {
+      return;
+    }
+
     setAuthError('');
 
     try {
       await logout();
 
       setUser(null);
-      setProducts([]);
-      setProductsLoading(true);
-      setProductsError('');
-      setCart([]);
+      resetApplicationState();
       handleLoginPage();
     } catch (error) {
       if (error.status === 401) {
@@ -223,77 +301,235 @@ const App = () => {
     }
   };
 
-  const handleAddToCart = (productId) => {
-    const product = products.find(
-      (item) => item.product_id === productId,
-    );
-
-    if (!product || product.is_active !== 1
-      || product.stock_quantity < 1) {
+  const handleRetryCart = async () => {
+    if (
+      !user
+      || user.role !== 'customer'
+      || cartLoading
+      || cartUpdating
+      || checkoutLoading
+    ) {
       return;
     }
 
-    setCart((previous) => {
-      const existingItem = previous.find(
-        (item) => item.product_id === productId,
-      );
+    setCartLoading(true);
+    setCartError('');
 
-      if (existingItem) {
-        if (existingItem.quantity >= product.stock_quantity) {
-          return previous;
-        }
+    try {
+      const data = await getCart();
 
-        return previous.map((item) => (
-          item.product_id === productId
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        ));
+      setCart(data.items);
+      setCartRetrievalFailed(false);
+    } catch (error) {
+      if (error.status === 401) {
+        handleSessionExpired();
+        return;
       }
 
-      return [
-        ...previous,
-        {
-          product_id: productId,
-          quantity: 1,
-        },
-      ];
-    });
+      setCartError(error.message);
+      setCartRetrievalFailed(true);
+    } finally {
+      setCartLoading(false);
+    }
   };
 
-  const handleUpdateCartQuantity = (productId, quantity) => {
-    const product = products.find(
-      (item) => item.product_id === productId,
+  const handleCartOperation = async (operation) => {
+    if (
+      !user
+      || user.role !== 'customer'
+      || cartLoading
+      || cartRetrievalFailed
+      || cartUpdating
+      || checkoutLoading
+    ) {
+      return;
+    }
+
+    setCartUpdating(true);
+    setCartError('');
+    setCheckoutError('');
+
+    try {
+      await operation();
+
+      try {
+        const data = await getCart();
+
+        setCart(data.items);
+        setCartRetrievalFailed(false);
+      } catch (error) {
+        if (error.status === 401) {
+          handleSessionExpired();
+          return;
+        }
+
+        setCartRetrievalFailed(true);
+        setCartError(
+          'Your cart was updated, but could not be refreshed. Please retry loading your cart.',
+        );
+      }
+    } catch (error) {
+      if (error.status === 401) {
+        handleSessionExpired();
+        return;
+      }
+
+      setCartError(error.message);
+    } finally {
+      setCartUpdating(false);
+    }
+  };
+
+  const handleAddToCart = async (productId) => {
+    await handleCartOperation(
+      () => addCartItem(productId, 1),
     );
-
-    if (!Number.isInteger(quantity)) {
-      return;
-    }
-
-    if (quantity <= 0) {
-      setCart((previous) => previous.filter(
-        (item) => item.product_id !== productId,
-      ));
-      return;
-    }
-
-    if (!product || product.is_active !== 1
-      || product.stock_quantity < 1) {
-      return;
-    }
-
-    const updatedQuantity = Math.min(quantity, product.stock_quantity);
-
-    setCart((previous) => previous.map((item) => (
-      item.product_id === productId
-        ? { ...item, quantity: updatedQuantity }
-        : item
-    )));
   };
 
-  const handleRemoveFromCart = (productId) => {
-    setCart((previous) => previous.filter(
-      (item) => item.product_id !== productId,
+  const handleUpdateCartQuantity = async (cartItemId, quantity) => {
+    if (!Number.isSafeInteger(quantity)) {
+      return;
+    }
+
+    await handleCartOperation(() => (
+      quantity <= 0
+        ? removeCartItem(cartItemId)
+        : updateCartItem(cartItemId, quantity)
     ));
+  };
+
+  const handleRemoveFromCart = async (cartItemId) => {
+    await handleCartOperation(
+      () => removeCartItem(cartItemId),
+    );
+  };
+
+  const handleCheckout = async () => {
+    if (
+      !user
+      || user.role !== 'customer'
+      || cartLoading
+      || cartRetrievalFailed
+      || cartUpdating
+      || checkoutLoading
+      || cart.length === 0
+    ) {
+      return;
+    }
+
+    setCheckoutLoading(true);
+    setCheckoutError('');
+
+    try {
+      const data = await checkout();
+
+      setCompletedOrder(data.order);
+      setCart([]);
+      setCartError('');
+      setCurrentPage('confirmation');
+      window.scrollTo(0, 0);
+
+      try {
+        const productData = await getProducts();
+        setProducts(productData.products);
+      } catch (error) {
+        if (error.status === 401) {
+          handleSessionExpired();
+          return;
+        }
+
+        setProductsError(error.message);
+      }
+    } catch (error) {
+      if (error.status === 401) {
+        handleSessionExpired();
+        return;
+      }
+
+      setCheckoutError(error.message);
+
+      if (error.status === 409) {
+        try {
+          const data = await getCart();
+
+          setCart(data.items);
+          setCartRetrievalFailed(false);
+          setCartError('');
+        } catch (cartRefreshError) {
+          if (cartRefreshError.status === 401) {
+            handleSessionExpired();
+            return;
+          }
+
+          setCartRetrievalFailed(true);
+          setCartError(cartRefreshError.message);
+        }
+      }
+    } finally {
+      setCheckoutLoading(false);
+    }
+  };
+
+  const handleOrders = async () => {
+    if (
+      !user
+      || user.role !== 'customer'
+      || checkoutLoading
+      || ordersLoading
+    ) {
+      return;
+    }
+
+    setOrdersLoading(true);
+    setOrdersError('');
+    setSelectedOrder(null);
+    setSelectedProductId(null);
+    setCurrentPage('orders');
+    window.scrollTo(0, 0);
+
+    try {
+      const data = await getOrders();
+      setOrders(data.orders);
+    } catch (error) {
+      if (error.status === 401) {
+        handleSessionExpired();
+        return;
+      }
+
+      setOrdersError(error.message);
+    } finally {
+      setOrdersLoading(false);
+    }
+  };
+
+  const handleOrderDetails = async (orderId) => {
+    if (
+      !user
+      || user.role !== 'customer'
+      || ordersLoading
+      || checkoutLoading
+    ) {
+      return;
+    }
+
+    setOrdersLoading(true);
+    setOrdersError('');
+    setSelectedOrder(null);
+
+    try {
+      const data = await getOrderById(orderId);
+      setSelectedOrder(data.order);
+      window.scrollTo(0, 0);
+    } catch (error) {
+      if (error.status === 401) {
+        handleSessionExpired();
+        return;
+      }
+
+      setOrdersError(error.message);
+    } finally {
+      setOrdersLoading(false);
+    }
   };
 
   const handleSaveProduct = async (productData, editingId) => {
@@ -360,6 +596,29 @@ const App = () => {
       );
     }
 
+    if (currentPage === 'confirmation' && completedOrder) {
+      return (
+        <OrderConfirmation
+          order={completedOrder}
+          onBack={handleStorefront}
+        />
+      );
+    }
+
+    if (currentPage === 'orders' && user.role === 'customer') {
+      return (
+        <Orders
+          orders={orders}
+          selectedOrder={selectedOrder}
+          loading={ordersLoading}
+          error={ordersError}
+          onSelectOrder={handleOrderDetails}
+          onBackToOrders={handleOrders}
+          onBack={handleStorefront}
+        />
+      );
+    }
+
     if (productsLoading) {
       return <p>Loading products...</p>;
     }
@@ -383,7 +642,14 @@ const App = () => {
       return (
         <ShoppingCart
           cart={cart}
-          products={products}
+          loading={cartLoading}
+          updating={cartUpdating || checkoutLoading}
+          error={cartError}
+          retrievalFailed={cartRetrievalFailed}
+          checkoutLoading={checkoutLoading}
+          checkoutError={checkoutError}
+          onRetry={handleRetryCart}
+          onCheckout={handleCheckout}
           onUpdateQuantity={handleUpdateCartQuantity}
           onRemove={handleRemoveFromCart}
           onBack={handleStorefront}
@@ -395,6 +661,10 @@ const App = () => {
       return (
         <ProductDetails
           product={selectedProduct}
+          isCustomer={user.role === 'customer'}
+          cartLoading={cartLoading}
+          cartUpdating={cartUpdating || cartRetrievalFailed}
+          cartError={cartError}
           onBack={handleStorefront}
           onAddToCart={handleAddToCart}
         />
@@ -451,17 +721,42 @@ const App = () => {
             {!sessionLoading && (
               user ? (
                 <>
-                  <a href="#products" onClick={handleStorefront}>
+                  <a
+                    href="#products"
+                    aria-disabled={checkoutLoading}
+                    onClick={(event) => {
+                      if (checkoutLoading) {
+                        event.preventDefault();
+                        return;
+                      }
+
+                      handleStorefront();
+                    }}
+                  >
                     Products
                   </a>
 
-                  <button
-                    type="button"
-                    className="admin-nav-button"
-                    onClick={handleCart}
-                  >
-                    Cart ({cartCount})
-                  </button>
+                  {user.role === 'customer' && (
+                    <>
+                      <button
+                        type="button"
+                        className="admin-nav-button"
+                        onClick={handleCart}
+                        disabled={checkoutLoading}
+                      >
+                        Cart ({cartCount})
+                      </button>
+
+                      <button
+                        type="button"
+                        className="admin-nav-button"
+                        onClick={handleOrders}
+                        disabled={checkoutLoading || ordersLoading}
+                      >
+                        Orders
+                      </button>
+                    </>
+                  )}
 
                   {user.role === 'admin' && (
                     <button
@@ -477,6 +772,7 @@ const App = () => {
                     type="button"
                     className="admin-nav-button"
                     onClick={handleLogout}
+                    disabled={cartUpdating || checkoutLoading || ordersLoading}
                   >
                     Sign Out
                   </button>

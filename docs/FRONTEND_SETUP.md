@@ -92,7 +92,6 @@ The frontend runs at:
 
 `http://localhost:5173`
 
-If using GitHub Codespaces, open the forwarded port for 5173.
 
 Both the frontend and backend should be running when testing the application.
 
@@ -300,31 +299,71 @@ Verify that each user has the correct access permissions.
 
 **Status: Passed**
 
-Direct customer requests to product creation and update endpoints require additional testing.
+### Test 16: Shopping Cart API Integration
 
+- Verify that customers can retrieve their shopping cart.
+- Verify that customers can add and remove products.
+- Verify that customers can increase and decrease product quantities.
+- Verify that cart quantities cannot exceed available inventory.
+- Verify that cart counts, subtotals, and totals update correctly.
+- Verify that shopping cart information persists across page refreshes and user sessions.
+- Verify that shopping cart functionality is hidden from administrators.
+
+**Status: Passed**
+
+### Test 17: Checkout and Order Processing Integration
+
+- Verify that customers can review their shopping cart before placing an order.
+- Verify that customers can successfully submit an order.
+- Verify that the order confirmation displays the order ID, status, products, quantities, and total.
+- Verify that inventory quantities are automatically reduced after checkout.
+- Verify that the shopping cart is automatically cleared after successful checkout.
+- Verify that orders and order items are correctly recorded in SQLite.
+- Verify that inventory transactions are recorded with the correct order reference.
+
+**Status: Passed**
+
+### Test 18: Order History and Order Details Integration
+
+- Verify that customers can retrieve their previous orders.
+- Verify that order history displays order IDs, dates, statuses, and totals.
+- Verify that customers can view individual order details.
+- Verify that order history persists across page refreshes and user sessions.
+- Verify that customers cannot view orders belonging to other customers.
+- Verify that unauthenticated order requests return HTTP 401.
+- Verify that requests for another customer's order return HTTP 404.
+- Verify that order history functionality is hidden from administrators.
+
+**Status: Passed**
 
 ## 5. Testing Notes and Current Limitations
 
 ### Backend Integration Testing
 
-During the initial frontend development phase, the Shopping Cart API was still under development.
+The frontend is integrated with the Authentication, Product Management,
+Shopping Cart, and Order Processing APIs.
 
-The Shopping Cart and Order Processing APIs have now been implemented and registered in the backend application.
+All backend routes are enabled, and the application supports persistent
+shopping carts, order submission, automatic inventory deductions,
+order confirmation, and customer order history.
 
-Frontend integration with these APIs, including persistent shopping carts, order submission, and automatic inventory deduction, requires verification through end-to-end testing.
+### Completed Testing
+
+- User authentication and session management.
+- Administrator and customer role-based interfaces.
+- Product creation, updates, and deactivation.
+- Shopping cart item creation, quantity updates, and removal.
+- Shopping cart persistence across page refreshes and user sessions.
+- Shopping cart quantity and inventory restrictions.
+- Order submission and confirmation.
+- Automatic inventory deduction and shopping cart clearing.
+- Order history and individual order details.
+- Customer order data isolation.
+- Unauthorized API access and order ownership restrictions.
+- Database verification of orders, order items, and inventory transactions.
+- Frontend ESLint and production build validation.
 
 ### Current Limitations
 
-- Shopping cart information is managed through React state and is not persistent across user sessions.
-- The shopping cart is not yet connected to the backend Cart API.
-- The checkout interface currently supports order review only.
-- Order submission and automatic inventory deduction during checkout require backend integration.
-- The Vite API proxy is configured for development only.
-
-### Additional Testing
-
-Shopping cart persistence, checkout, order submission, and inventory deduction will need to be tested once their corresponding backend APIs are integrated.
-
-Product API input validation and customer write restrictions require additional backend testing.
-
-Local database files, environment credentials, and temporary backend changes should not be committed to GitHub.
+- The Vite API proxy is configured for local development.
+- Production deployment and production environment testing remain pending.
