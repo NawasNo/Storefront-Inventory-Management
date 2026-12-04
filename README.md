@@ -38,6 +38,7 @@ SQLite is used to store and manage application data, including user accounts, pr
 | Development Tools | Vite, ESLint, npm |
 | Version Control | Git, GitHub |
 | Development Environment | VS Code |
+| Testing | Jest, cURL |
 
 ## Features
 
@@ -160,6 +161,8 @@ Storefront-Inventory-Management/
 │   │   └── session.js
 │   ├── controllers/
 │   │   ├── authController.js
+│   │   ├── cartController.js
+│   │   ├── orderController.js
 │   │   └── productController.js
 │   ├── database/
 │   │   ├── schema.sql
@@ -168,12 +171,18 @@ Storefront-Inventory-Management/
 │   │   └── authMiddleware.js
 │   ├── routes/
 │   │   ├── authRoutes.js
+│   │   ├── cartRoutes.js
+│   │   ├── orderRoutes.js
 │   │   └── productRoutes.js
+│   ├── tests/
+│   │   ├── authController.test.js
+│   │   ├── cartController.test.js
+│   │   └── orderController.test.js
 │   ├── app.js
 │   ├── package-lock.json
 │   └── package.json
-│
 ├── docs/
+│   ├── BACKEND_SETUP.md
 │   ├── DATABASE_SETUP.md
 │   ├── FRONTEND_SETUP.md
 │   ├── ER-diagram.pdf
@@ -198,7 +207,9 @@ Storefront-Inventory-Management/
 | `backend/database/` | Database schema, seed data, and database storage |
 | `backend/middleware/` | Authentication, authorization, and request processing |
 | `backend/routes/` | RESTful API endpoint definitions |
+| `backend/tests/` | Automated backend unit tests using Jest |
 | `docs/` | Project documentation, setup guides, and database diagrams |
+
 
 ### Entity-Relationship Diagram
 
@@ -222,13 +233,101 @@ cd Storefront-Inventory-Management
 
 ### Backend Setup
 
-Refer to the [Database Setup and Testing Guide](docs/DATABASE_SETUP.md) for instructions on configuring environment variables, installing backend dependencies, initializing the database, and running the backend.
+Refer to the [Backend Setup and Testing Guide](docs/BACKEND_SETUP.md) for instructions on configuring environment variables, installing backend dependencies, running the backend, testing REST API endpoints, and executing automated unit tests.
+
+For database initialization, schema design, and sample data, refer to the [Database Setup and Testing Guide](docs/DATABASE_SETUP.md).
 
 ### Frontend Setup
 
 Refer to the [Frontend Setup and Testing Guide](docs/FRONTEND_SETUP.md) for instructions on installing frontend dependencies, configuring the frontend, and running the application.
 
 Both the frontend and backend must be running for the application to function correctly.
+
+## Unit Testing
+
+The backend includes an automated unit testing suite implemented using Jest. The tests verify individual controller functions in isolation by mocking database operations, password hashing, and Express request and response objects.
+
+### Tested Functions
+
+| Controller | Function | Test Cases |
+|------------|----------|------------|
+| Authentication Controller | `register()` | 14 |
+| Shopping Cart Controller | `addCartItem()` | 11 |
+| Order Controller | `checkout()` | 12 |
+| **Total** | **3 functions** | **37** |
+
+The test suite covers:
+
+- Successful user registration and password hashing
+- Input validation and email normalization
+- Duplicate email handling and role restrictions
+- Shopping cart creation and quantity updates
+- Product availability and inventory validation
+- Order creation and total calculation
+- Historical purchase prices
+- Inventory deduction and transaction records
+- Shopping cart clearance after successful checkout
+- Database error handling
+
+### Running Unit Tests
+
+Navigate to the backend directory and install the required dependencies:
+
+```bash
+cd backend
+npm install
+```
+
+Run all unit tests:
+
+```bash
+npm test
+```
+
+Run tests with detailed output:
+
+```bash
+npm test -- --verbose
+```
+
+Run tests in watch mode:
+
+```bash
+npm run test:watch
+```
+
+Generate a code coverage report:
+
+```bash
+npm run test:coverage
+```
+
+The unit tests do not require a running backend server or an active database connection. Database operations are mocked to prevent changes to existing application data.
+
+### Test Results
+
+All three test suites passed successfully.
+
+| Metric | Result |
+|--------|--------|
+| Test Suites | 3 passed |
+| Total Tests | 37 |
+| Passed Tests | 37 |
+| Failed Tests | 0 |
+| Test Pass Rate | 100% |
+
+### Code Coverage
+
+| Controller | Statements | Branches | Functions | Lines |
+|------------|-----------:|---------:|----------:|------:|
+| Authentication Controller | 55.38% | 55.31% | 25% | 55.38% |
+| Shopping Cart Controller | 34.65% | 46% | 27.27% | 35% |
+| Order Controller | 72.05% | 80% | 77.77% | 71.64% |
+| **Overall** | **51.28%** | **57.48%** | **42.85%** | **51.29%** |
+
+The coverage report reflects the three controller files included in the unit testing suite. The tests focus on selected controller functions rather than every function in the application.
+
+Unit testing is complemented by manual REST API and SQLite database testing to verify application behavior, database consistency, transaction rollback, and inventory management.
 
 ## Additional Libraries
 
@@ -243,6 +342,7 @@ The following libraries are used to support backend functionality:
 | [cors](https://github.com/expressjs/cors) | Cross-origin resource sharing |
 | [dotenv](https://github.com/motdotla/dotenv) | Environment variable configuration |
 | [nodemon](https://nodemon.io/) | Automatic backend server restarts |
+| [Jest](https://jestjs.io/) | Automated unit testing, mocking, and code coverage reporting |
 
 ## Documentation
 
@@ -254,6 +354,7 @@ Detailed project documentation is available in the `docs/` directory.
 | [Database Setup and Testing](docs/DATABASE_SETUP.md) | Backend and database configuration, seed data, Product API, inventory management, and testing |
 | [Entity-Relationship Diagram (PDF)](docs/ER-diagram.pdf) | Database design and table relationships |
 | [Entity-Relationship Diagram (PNG)](docs/ER-diagram.png) | Visual representation of the database design |
+| [Backend Setup and Testing](docs/BACKEND_SETUP.md) | Backend configuration, REST API documentation, manual API testing, automated unit testing, and code coverage |
 
 ## Team Members
 
@@ -287,6 +388,8 @@ Detailed project documentation is available in the `docs/` directory.
 - Authentication and authorization middleware
 - Shopping Cart API
 - Order processing API
+- Automated backend unit testing using Jest
+- Unit test coverage analysis and reporting
 - Backend and database testing and documentation
 
 Both team members contribute to project planning, code reviews, application integration, testing, and documentation.

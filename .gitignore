@@ -37,3 +37,6 @@ admin-cookies.txt
 # Editor files
 .vscode/
 .DS_Store
+
+# Jest coverage reports
+coverage/

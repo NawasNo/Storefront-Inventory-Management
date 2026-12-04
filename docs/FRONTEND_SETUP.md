@@ -65,7 +65,9 @@ npm ci
 
 The backend needs to be running for authentication, product retrieval, and product management to work.
 
-Follow the instructions in `docs/DATABASE_SETUP.md` to set up the database and environment variables.
+Follow the instructions in the [Backend Setup and Testing Guide](BACKEND_SETUP.md) to configure and run the backend.
+
+For database initialization and sample data, refer to the [Database Setup and Testing Guide](DATABASE_SETUP.md).
 
 From the `backend/` directory, run:
 

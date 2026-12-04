@@ -351,15 +351,17 @@ All five original products were verified to have the correct image URLs and disp
 
 ## 6. Inventory Management Rules
 
-The following business rules will be implemented in the backend:
+The following business rules have been implemented in the backend:
 
-1. Adding products to the cart will not reduce available inventory.
-2. Stock availability will be validated during checkout.
-3. Product prices and order totals will be calculated using database values.
-4. Stock quantities will be reduced only when checkout succeeds.
-5. Every inventory change will be recorded in `inventory_transactions`.
-6. Order creation, stock deduction, inventory transaction insertion, and cart clearing will occur within a single database transaction.
-7. Products will be deactivated using `is_active` rather than permanently deleted when historical records must be preserved.
+1. Adding products to the cart does not reduce available inventory.
+2. Stock availability is validated when products are added to or updated in the shopping cart.
+3. Product availability and stock quantities are revalidated during checkout.
+4. Product prices and order totals are calculated using database values.
+5. Stock quantities are reduced only when checkout succeeds.
+6. Inventory changes are recorded in `inventory_transactions`.
+7. Order creation, stock deduction, inventory transaction insertion, and cart clearing occur within a single database transaction.
+8. Historical purchase prices are stored in `order_items`.
+9. Products are deactivated using `is_active` rather than permanently deleted to preserve historical records.
 
 ---
 
@@ -368,7 +370,7 @@ The following business rules will be implemented in the backend:
 - Passwords are stored as bcrypt hashes.
 - Admin and customer roles are distinguished using the `role` column.
 - Admin users can also be permitted to use customer functionality through backend authorization rules.
-- Public registration will not allow users to assign themselves the admin role.
+- Public registration does not allow users to assign themselves the admin role.
 - Database files, environment variables, and dependencies should not be committed to Git.
 
 ### Recommended `.gitignore` Entries
@@ -387,28 +389,29 @@ database/*.db-shm
 
 The following tasks have been completed:
 
-- [x] Designed the database ER diagram
-- [x] Created the SQL schema
-- [x] Defined table relationships and constraints
-- [x] Created indexes
-- [x] Created the SQLite database
-- [x] Created the sample data seed script
-- [x] Inserted admin and customer accounts
-- [x] Inserted sample products
-- [x] Created a customer shopping cart
-- [x] Recorded initial inventory transactions
-- [x] Tested user-to-cart relationships
-- [x] Tested cart-item insertion and retrieval
-- [x] Verified inventory records
-- [x] Tested foreign-key enforcement
-- [x] Tested duplicate prevention
+- [x] Integrated user registration with the database
+- [x] Implemented persistent session storage
+- [x] Implemented Shopping Cart API database operations
+- [x] Implemented transactional order processing
+- [x] Implemented automatic inventory deduction during checkout
+- [x] Recorded inventory sale transactions
+- [x] Verified historical purchase prices
+- [x] Tested transaction rollback
+- [x] Tested competing checkout requests
+- [x] Verified order ownership and access restrictions
+- [x] Verified inventory consistency
+- [x] Verified database integrity after checkout
 
 ---
 
 ## 9. Conclusion
 
-The SQLite database has been created, populated with sample data, and successfully tested for the selected relationships and constraints.
+The SQLite database has been designed, implemented, populated with sample data, and successfully tested.
 
-The database is ready for backend integration.
+The database is integrated with the backend authentication, product management, shopping cart, and order processing APIs.
 
-Authentication, checkout transactions, and API-level business rules will be implemented and tested during the next development phase.
+Database transactions are used to maintain consistency during account creation, cart updates, inventory management, and checkout.
+
+Manual testing verified database relationships, constraints, inventory consistency, historical purchase prices, transaction rollback, and order ownership.
+
+For backend configuration, REST API documentation, manual API testing, and automated unit testing, refer to the [Backend Setup and Testing Guide](BACKEND_SETUP.md).
