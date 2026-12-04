@@ -1,7 +1,5 @@
 const Database = require('better-sqlite3');
-const path = require('path');
-
-const dbPath = path.join(__dirname, '../database/store.db');
+const { dbPath } = require('./paths');
 
 const db = new Database(dbPath, { fileMustExist: true });
 
