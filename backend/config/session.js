@@ -1,6 +1,7 @@
 const session = require('express-session');
+const Database = require('better-sqlite3');
 const SqliteStore = require('better-sqlite3-session-store')(session);
-const path = require('path');
+const { sessionDbPath } = require('./paths');
 
 const sessionSecret = process.env.SESSION_SECRET;
 
@@ -10,9 +11,7 @@ if (!sessionSecret) {
 
 const sessionMiddleware = session({
   store: new SqliteStore({
-    client: require('better-sqlite3')(
-      path.join(__dirname, '../database/sessions.db'),
-    ),
+    client: new Database(sessionDbPath),
     expired: {
       clear: true,
       intervalMs: 15 * 60 * 1000,

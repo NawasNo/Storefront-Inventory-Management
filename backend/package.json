@@ -9,7 +9,9 @@
     "dev": "nodemon app.js",
     "db:seed": "node database/seed.js",
     "test:watch": "jest --watch",
-    "test:coverage": "jest --coverage"
+    "test:coverage": "jest --coverage",
+    "db:init": "node database/init.js",
+    "start:production": "npm run db:init && node app.js"
   },
   "keywords": [],
   "author": "",

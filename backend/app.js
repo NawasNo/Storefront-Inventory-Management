@@ -12,6 +12,10 @@ const productRoutes = require('./routes/productRoutes');
 const app = express();
 const port = process.env.PORT || 5001;
 
+if (process.env.NODE_ENV === 'production') {
+  app.set('trust proxy', 1);
+}
+
 app.use(express.json());
 
 app.use(
@@ -37,6 +41,6 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-app.listen(port, () => {
-  console.log(`Server running at http://localhost:${port}`);
+app.listen(port, '0.0.0.0', () => {
+  console.log(`Server running on port ${port}`);
 });

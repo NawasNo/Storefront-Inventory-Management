@@ -2,10 +2,9 @@ require('dotenv').config();
 
 const bcrypt = require('bcryptjs');
 const Database = require('better-sqlite3');
-const path = require('path');
+const { dbPath } = require('../config/paths');
 
-const dbPath = path.join(__dirname, 'store.db');
-const db = new Database(dbPath);
+const db = new Database(dbPath, { fileMustExist: true });
 
 db.pragma('foreign_keys = ON');
 
