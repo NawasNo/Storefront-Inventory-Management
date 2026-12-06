@@ -38,7 +38,9 @@ SQLite is used to store and manage application data, including user accounts, pr
 | Development Tools | Vite, ESLint, npm |
 | Version Control | Git, GitHub |
 | Development Environment | VS Code |
-| Testing | Jest, cURL |
+| Testing | Jest, cURL, Manual Testing |
+| Frontend Hosting | Vercel |
+| Backend Hosting | Railway |
 
 ## Features
 
@@ -115,14 +117,47 @@ Inventory is deducted only after an order has been successfully processed, rathe
 - Associate orders with customer accounts
 - Maintain order records in the database
 - Display order confirmations
-- Allow administrators to view customer orders
-- Allow administrators to review order details and statuses
+- Allow customers to view their order history
+- Allow customers to view individual order details and statuses
+- Preserve historical purchase prices
+- Restrict customers to viewing their own orders
 
 The application is designed to simulate purchases and does not process real payments.
 
 ## Development Status
 
-The application is currently under active development.
+The application has been developed, integrated, and deployed to a production environment.
+
+The frontend and backend are connected through RESTful API endpoints, with SQLite providing persistent data storage. Local testing and production customer side testing have been completed successfully.
+
+## Deployment
+
+The application is deployed using Vercel for the frontend and Railway for the backend.
+
+| Service | Platform | URL |
+|---------|----------|-----|
+| Frontend | Vercel | [TechStore](https://techstore-frontend-mu.vercel.app) |
+| Backend | Railway | [Backend Server](https://storefront-inventory-management-production.up.railway.app) |
+| API Health Check | Railway | [Health Check](https://storefront-inventory-management-production.up.railway.app/api/health) |
+
+### Frontend Deployment
+
+- Hosted on Vercel
+- Connected to the GitHub repository
+- Uses Vite to build the production application
+- Uses `vercel.json` to route API requests to the deployed backend
+- Automatically deploys changes merged into the main branch
+
+### Backend Deployment
+
+- Hosted on Railway
+- Runs the Node.js and Express application
+- Uses SQLite for application data and session storage
+- Uses environment variables for production configuration
+- Initializes the database schema during production startup
+- Configured to use persistent database storage
+
+Production environment variables and credentials are managed securely through the hosting platform and are not included in the GitHub repository.
 
 ## Project Structure
 
@@ -131,6 +166,11 @@ Storefront-Inventory-Management/
 ├── frontend/
 │   ├── public/
 │   │   ├── images/
+│   │   │   ├── headphones.jpg
+│   │   │   ├── keyboard.jpg
+│   │   │   ├── laptop.jpg
+│   │   │   ├── monitor.jpg
+│   │   │   └── mouse.jpg
 │   │   └── favicon.svg
 │   ├── src/
 │   │   ├── components/
@@ -138,11 +178,15 @@ Storefront-Inventory-Management/
 │   │   ├── pages/
 │   │   │   ├── AdminProducts.jsx
 │   │   │   ├── Login.jsx
+│   │   │   ├── OrderConfirmation.jsx
+│   │   │   ├── Orders.jsx
 │   │   │   ├── ProductDetails.jsx
 │   │   │   ├── Register.jsx
 │   │   │   └── ShoppingCart.jsx
 │   │   ├── services/
 │   │   │   ├── auth.js
+│   │   │   ├── cart.js
+│   │   │   ├── orders.js
 │   │   │   └── products.js
 │   │   ├── App.jsx
 │   │   ├── App.css
@@ -153,11 +197,12 @@ Storefront-Inventory-Management/
 │   ├── index.html
 │   ├── package-lock.json
 │   ├── package.json
+│   ├── vercel.json
 │   └── vite.config.js
-│
 ├── backend/
 │   ├── config/
 │   │   ├── database.js
+│   │   ├── paths.js
 │   │   └── session.js
 │   ├── controllers/
 │   │   ├── authController.js
@@ -165,6 +210,7 @@ Storefront-Inventory-Management/
 │   │   ├── orderController.js
 │   │   └── productController.js
 │   ├── database/
+│   │   ├── init.js
 │   │   ├── schema.sql
 │   │   └── seed.js
 │   ├── middleware/
@@ -196,15 +242,15 @@ Storefront-Inventory-Management/
 
 | Directory | Description |
 |-----------|-------------|
-| `frontend/` | React frontend application |
+| `frontend/` | React frontend application and deployment configuration |
 | `frontend/public/` | Product images and static resources |
 | `frontend/src/components/` | Reusable React components |
 | `frontend/src/pages/` | Application pages and user interfaces |
-| `frontend/src/services/` | Frontend communication with authentication and product APIs |
+| `frontend/src/services/` | Frontend communication with authentication, product, shopping cart, and order APIs |
 | `backend/` | Node.js and Express backend application |
-| `backend/config/` | Database, session, and application configuration |
+| `backend/config/` | Database paths, database connections, and session configuration |
 | `backend/controllers/` | Request handling and application logic |
-| `backend/database/` | Database schema, seed data, and database storage |
+| `backend/database/` | Database initialization, schema, seed data, and local database storage |
 | `backend/middleware/` | Authentication, authorization, and request processing |
 | `backend/routes/` | RESTful API endpoint definitions |
 | `backend/tests/` | Automated backend unit tests using Jest |
@@ -366,14 +412,16 @@ Detailed project documentation is available in the `docs/` directory.
 - Application layout and styling
 - Product catalog and Product Details page
 - Admin Product Management interface
-- Shopping cart and checkout review interface
+- Shopping cart and checkout interface
+- Order confirmation and order history interfaces
 - Frontend login and registration
-- Frontend authentication API integration
-- Role-based frontend navigation
+- Role based frontend navigation
 - Product Management API
-- Frontend Product API integration
 - Product inventory transaction management
-- Frontend testing and documentation
+- Frontend integration with authentication, product, shopping cart, and order APIs
+- Frontend deployment and configuration using Vercel
+- Frontend and production testing
+- Frontend documentation
 
 ### Neha Marlady
 
@@ -381,7 +429,7 @@ Detailed project documentation is available in the `docs/` directory.
 
 - Backend architecture and development
 - SQLite database design and implementation
-- Database schema and seed data
+- Database schema, initialization, and seed data
 - Entity-relationship diagram
 - User registration and authentication API
 - Password hashing and session management
@@ -390,6 +438,9 @@ Detailed project documentation is available in the `docs/` directory.
 - Order processing API
 - Automated backend unit testing using Jest
 - Unit test coverage analysis and reporting
-- Backend and database testing and documentation
+- Backend deployment and configuration using Railway
+- Production database configuration
+- Backend and database testing
+- Backend and database documentation
 
-Both team members contribute to project planning, code reviews, application integration, testing, and documentation.
+Both team members contributed to project planning, code reviews, application integration, testing, and documentation.
