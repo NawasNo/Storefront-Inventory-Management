@@ -74,13 +74,13 @@ The schema was saved in:
 
 From the `backend/` directory, the following command was used to create the database:
 
-```bash
+```
 sqlite3 database/store.db < database/schema.sql
 ```
 
 The database was opened using:
 
-```bash
+```
 sqlite3 database/store.db
 ```
 
@@ -95,7 +95,7 @@ The initialization script is located at:
 
 From the `backend/` directory, run:
 
-```bash
+```
 npm run db:init
 ```
 
@@ -175,7 +175,7 @@ Product image URLs are stored in the database and reference image files located 
 
 From the `backend/` directory:
 
-```bash
+```
 node database/seed.js
 ```
 
@@ -212,7 +212,7 @@ environment variables:
 
 To populate the database, run:
 
-```bash
+```
 npm run db:seed
 ```
 
@@ -512,7 +512,7 @@ independently of the application's deployment filesystem.
 
 The production startup command is:
 
-```bash
+```
 npm run start:production
 ```
 
@@ -524,7 +524,7 @@ indexes without deleting existing records.
 
 Sample data insertion is performed separately using:
 
-```bash
+```
 npm run db:seed
 ```
 

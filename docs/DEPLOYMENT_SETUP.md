@@ -56,7 +56,7 @@ The backend requires durable storage for application records and authentication 
 
 Clone the repository or fork it into a GitHub account accessible to both hosting platforms:
 
-```bash
+```
 git clone https://github.com/NawasNo/Storefront-Inventory-Management.git
 cd Storefront-Inventory-Management
 ```
@@ -110,7 +110,7 @@ In the Railway backend service's Variables section, configure:
 
 Generate a session secret locally, for example:
 
-```bash
+```
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
@@ -124,7 +124,7 @@ Set `FRONTEND_URL` to your own deployed frontend origin, including `https://` bu
 
 The backend starts using:
 
-```bash
+```
 npm run start:production
 ```
 
@@ -136,7 +136,7 @@ Generate a public domain in the Railway service's networking settings. Check the
 
 Verify the backend using your generated URL:
 
-```bash
+```
 curl -i https://your-backend.up.railway.app/api/health
 ```
 
@@ -179,7 +179,7 @@ After Vercel generates your frontend URL, update the Railway `FRONTEND_URL` vari
 
 Verify the API rewrite:
 
-```bash
+```
 curl -i https://your-frontend.vercel.app/api/health
 ```
 
@@ -204,7 +204,7 @@ The application database connection enables foreign keys, Write-Ahead Logging (W
 
 On macOS, the Railway CLI can be installed using Homebrew:
 
-```bash
+```
 brew install railway
 railway login
 railway link
@@ -213,7 +213,7 @@ railway ssh
 
 Select your own project, production environment, and backend service when prompted. Run the following commands inside the remote service, not in your local terminal session:
 
-```bash
+```
 echo "$DATABASE_DIR"
 ls -la /data
 node --version
@@ -226,7 +226,7 @@ The configured database directory should be `/data`. After successful backend st
 
 Ensure the admin and customer seed passwords are configured in Railway. From the deployed backend working directory (the directory containing `package.json`), run:
 
-```bash
+```
 npm run db:seed
 ```
 
@@ -248,7 +248,7 @@ These are initial seed expectations, not fixed production counts. They will chan
 
 From the deployed backend working directory, run this read-only verification using the installed SQLite library:
 
-```bash
+```
 node <<'NODE'
 const db = require('./config/database');
 console.log('Users:', db.prepare('SELECT COUNT(*) AS count FROM users').get().count);
@@ -278,13 +278,13 @@ For local database setup and schema details, see the [Database Setup Guide](DATA
 
 If `node` or `npm` is not found inside Railway SSH, locate the installed binaries:
 
-```bash
+```
 find / -type f \( -name node -o -name npm \) 2>/dev/null
 ```
 
 In the project's deployment, the Node.js installation was located at `/mise/installs/node/24.22.3/bin`. The following temporary shell configuration resolved the issue:
 
-```bash
+```
 export PATH="/mise/installs/node/24.22.3/bin:$PATH"
 node --version
 npm --version

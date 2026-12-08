@@ -379,32 +379,32 @@ The test suite covers:
 
 Navigate to the backend directory and install the required dependencies:
 
-```bash
+```
 cd backend
 npm install
 ```
 
 Run all unit tests:
 
-```bash
+```
 npm test
 ```
 
 Run tests with detailed output:
 
-```bash
+```
 npm test -- --verbose
 ```
 
 Run tests in watch mode:
 
-```bash
+```
 npm run test:watch
 ```
 
 Generate a code coverage report:
 
-```bash
+```
 npm run test:coverage
 ```
 

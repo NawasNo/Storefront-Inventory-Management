@@ -68,7 +68,7 @@ production backend environment.
 
 From the repository root:
 
-```bash
+```
 cd backend
 npm ci
 ```
@@ -100,7 +100,7 @@ configured database directory.
 
 Generate a random session secret locally and use its output in place of the placeholder:
 
-```bash
+```
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
@@ -110,7 +110,7 @@ The application loads environment variables through dotenv. The default backend 
 
 From the `backend/` directory, initialize the SQLite database:
 
-```bash
+```
 npm run db:init
 ```
 
@@ -124,7 +124,7 @@ resetting existing application data.
 Alternatively, the database can be initialized manually using
 the SQLite CLI:
 
-```bash
+```
 sqlite3 database/store.db < database/schema.sql
 ```
 
@@ -134,7 +134,7 @@ directory is being used.
 To populate the database with sample users, products, carts,
 and initial inventory transactions, run:
 
-```bash
+```
 npm run db:seed
 ```
 
@@ -149,13 +149,13 @@ For additional information, refer to the
 
 ### Start the Backend
 
-```bash
+```
 npm run dev
 ```
 
 Alternatively, use `npm start` to run without nodemon. Verify the server and database:
 
-```bash
+```
 curl -i http://localhost:5001/api/health
 ```
 
@@ -169,7 +169,7 @@ Expected HTTP 200 response (product count depends on database contents):
 
 The backend includes a production startup command:
 
-```bash
+```
 npm run start:production
 ```
 
@@ -251,7 +251,7 @@ Use a disposable local development database and test accounts. The following com
 
 Run in a separate terminal while the backend is running. Use a unique test email and a disposable password for this example.
 
-```bash
+```
 BASE_URL=http://localhost:5001
 curl -i -X POST "$BASE_URL/api/auth/register" \
   -H 'Content-Type: application/json' \
@@ -268,7 +268,7 @@ Registration should return 201 for a new account; repeating the same registratio
 
 ### Product API
 
-```bash
+```
 curl -i -b customer-cookies.txt "$BASE_URL/api/products"
 curl -i -b customer-cookies.txt "$BASE_URL/api/products/1"
 curl -i -b customer-cookies.txt "$BASE_URL/api/products/admin"
@@ -279,7 +279,7 @@ Expected results: 200 for available product reads, 403 for customer access to th
 
 To test administrator operations, log in with a configured development admin account using a separate cookie file (`admin-cookies.txt`). The following examples require that session:
 
-```bash
+```
 curl -i -b admin-cookies.txt "$BASE_URL/api/products/admin"
 curl -i -b admin-cookies.txt -X POST "$BASE_URL/api/products" \
   -H 'Content-Type: application/json' \
@@ -288,7 +288,7 @@ curl -i -b admin-cookies.txt -X POST "$BASE_URL/api/products" \
 
 Use the returned product ID in the following commands (replace `PRODUCT_ID`):
 
-```bash
+```
 curl -i -b admin-cookies.txt -X PATCH "$BASE_URL/api/products/PRODUCT_ID" \
   -H 'Content-Type: application/json' -d '{"stock_quantity":8}'
 curl -i -b admin-cookies.txt -X PATCH "$BASE_URL/api/products/PRODUCT_ID" \
@@ -303,7 +303,7 @@ be verified using an authenticated customer session.
 
 Choose an active product with sufficient stock; the example assumes product 1 has at least three units available and the cart is empty.
 
-```bash
+```
 curl -i -b customer-cookies.txt "$BASE_URL/api/cart"
 curl -i -b customer-cookies.txt -X POST "$BASE_URL/api/cart/items" \
   -H 'Content-Type: application/json' -d '{"product_id":1,"quantity":2}'
@@ -313,7 +313,7 @@ curl -i -b customer-cookies.txt -X POST "$BASE_URL/api/cart/items" \
 
 Expected: 201 for the first add and 200 for the second, with quantity 3 and the same cart item ID. Replace `CART_ITEM_ID` with the returned ID:
 
-```bash
+```
 curl -i -b customer-cookies.txt -X PUT "$BASE_URL/api/cart/items/CART_ITEM_ID" \
   -H 'Content-Type: application/json' -d '{"quantity":1}'
 curl -i -b customer-cookies.txt -X DELETE "$BASE_URL/api/cart/items/CART_ITEM_ID"
@@ -326,7 +326,7 @@ Verify that invalid quantities return 400, unavailable products return 404 when 
 
 Add an available product to the empty cart before checkout:
 
-```bash
+```
 curl -i -b customer-cookies.txt -X POST "$BASE_URL/api/cart/items" \
   -H 'Content-Type: application/json' -d '{"product_id":1,"quantity":1}'
 curl -i -b customer-cookies.txt -X POST "$BASE_URL/api/orders/checkout"
@@ -339,7 +339,7 @@ Replace `ORDER_ID` with the ID returned by checkout. Verify HTTP 201 for success
 
 ### Logout and Cleanup
 
-```bash
+```
 curl -i -b customer-cookies.txt -X POST "$BASE_URL/api/auth/logout"
 rm -f customer-cookies.txt
 ```
@@ -398,7 +398,7 @@ Jest is installed as a development dependency. The unit tests isolate controller
 
 From `backend/`:
 
-```bash
+```
 npm test
 npm test -- --verbose
 npm test -- --verbose tests/orderController.test.js
@@ -460,7 +460,7 @@ operations, so the unused `sqlite3` dependency was removed.
 The following commands were used during dependency
 investigation and verification:
 
-```bash
+```
 npm audit
 npm audit --omit=dev
 npm explain tar
