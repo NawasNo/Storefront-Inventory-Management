@@ -24,6 +24,7 @@ This document explains how to configure, run, and test the backend for our Store
 backend/
 ├── config/
 │   ├── database.js
+│   ├── paths.js
 │   └── session.js
 ├── controllers/
 │   ├── authController.js
@@ -31,6 +32,7 @@ backend/
 │   ├── orderController.js
 │   └── productController.js
 ├── database/
+│   ├── init.js
 │   ├── schema.sql
 │   └── seed.js
 ├── middleware/
@@ -53,14 +55,20 @@ backend/
 
 ### Requirements
 
-- Node.js (a version supported by the installed dependencies)
-- npm, Git, SQLite CLI and cURL
+- Node.js 24 (recommended)
+- npm
+- Git
+- SQLite CLI
+- cURL for manual API testing
+
+Node.js 24 is recommended to maintain consistency with the
+production backend environment.
 
 ### Install Dependencies
 
 From the repository root:
 
-```bash
+```
 cd backend
 npm ci
 ```
@@ -77,10 +85,22 @@ Create `backend/.env` with the following development settings:
 | `SESSION_SECRET` | Secret used to sign session cookies | Yes |
 | `ADMIN_PASSWORD` | Password used for seeded administrator accounts | Required for seeding |
 | `CUSTOMER_PASSWORD` | Password used for the seeded customer account | Required for seeding |
+| `DATABASE_DIR` | Directory used to store the application and session databases. Defaults to `backend/database/` when not specified | No for local development; configured for production |
+
+The `DATABASE_DIR` environment variable allows the application
+to use different database storage locations in development
+and production.
+
+- Local development: `backend/database/`
+- Railway production: `/data`
+
+The database directory is created automatically if it does not
+already exist. Both `store.db` and `sessions.db` use the
+configured database directory.
 
 Generate a random session secret locally and use its output in place of the placeholder:
 
-```bash
+```
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
@@ -88,23 +108,54 @@ The application loads environment variables through dotenv. The default backend 
 
 ### Database Initialization
 
-For a fresh local database, follow [Database Setup and Testing](DATABASE_SETUP.md). From `backend/`:
+From the `backend/` directory, initialize the SQLite database:
 
-```bash
+```
+npm run db:init
+```
+
+This command executes `database/init.js`, which reads the
+database schema from `database/schema.sql` and creates the
+required tables and indexes.
+
+Database initialization can be executed multiple times without
+resetting existing application data.
+
+Alternatively, the database can be initialized manually using
+the SQLite CLI:
+
+```
 sqlite3 database/store.db < database/schema.sql
 ```
 
-The seed script is available through `npm run db:seed`. Before running it, inspect `database/seed.js` and configure its required development password variables in `backend/.env`. The exact seed variable names must match the script. Alternatively, register a customer through the API after initializing the schema. Do not reset an existing database just to run tests.
+The manual command above assumes the default local database
+directory is being used.
+
+To populate the database with sample users, products, carts,
+and initial inventory transactions, run:
+
+```
+npm run db:seed
+```
+
+Configure `ADMIN_PASSWORD` and `CUSTOMER_PASSWORD` in
+`backend/.env` before executing the seed script.
+
+The seed script does not overwrite existing users or products
+and does not reset existing inventory quantities.
+
+For additional information, refer to the
+[Database Setup and Testing Guide](DATABASE_SETUP.md).
 
 ### Start the Backend
 
-```bash
+```
 npm run dev
 ```
 
 Alternatively, use `npm start` to run without nodemon. Verify the server and database:
 
-```bash
+```
 curl -i http://localhost:5001/api/health
 ```
 
@@ -113,6 +164,33 @@ Expected HTTP 200 response (product count depends on database contents):
 ```json
 {"message":"Server and database connected successfully","productCount":5}
 ```
+
+### Production Startup
+
+The backend includes a production startup command:
+
+```
+npm run start:production
+```
+
+This command initializes the database schema before starting
+the Express server.
+
+The production startup process:
+
+1. Resolves the configured database directory.
+2. Initializes the SQLite database schema.
+3. Configures persistent session storage.
+4. Starts the Express server on the configured port.
+
+The server listens on `0.0.0.0` to support deployment in
+container-based hosting environments.
+
+In production, Express is configured to trust the reverse proxy,
+and session cookies use the secure attribute.
+
+For detailed production configuration, refer to the
+[Production Deployment Guide](DEPLOYMENT_SETUP.md).
 
 ## 5. Authentication and Authorization
 
@@ -173,7 +251,7 @@ Use a disposable local development database and test accounts. The following com
 
 Run in a separate terminal while the backend is running. Use a unique test email and a disposable password for this example.
 
-```bash
+```
 BASE_URL=http://localhost:5001
 curl -i -X POST "$BASE_URL/api/auth/register" \
   -H 'Content-Type: application/json' \
@@ -190,7 +268,7 @@ Registration should return 201 for a new account; repeating the same registratio
 
 ### Product API
 
-```bash
+```
 curl -i -b customer-cookies.txt "$BASE_URL/api/products"
 curl -i -b customer-cookies.txt "$BASE_URL/api/products/1"
 curl -i -b customer-cookies.txt "$BASE_URL/api/products/admin"
@@ -201,7 +279,7 @@ Expected results: 200 for available product reads, 403 for customer access to th
 
 To test administrator operations, log in with a configured development admin account using a separate cookie file (`admin-cookies.txt`). The following examples require that session:
 
-```bash
+```
 curl -i -b admin-cookies.txt "$BASE_URL/api/products/admin"
 curl -i -b admin-cookies.txt -X POST "$BASE_URL/api/products" \
   -H 'Content-Type: application/json' \
@@ -210,20 +288,22 @@ curl -i -b admin-cookies.txt -X POST "$BASE_URL/api/products" \
 
 Use the returned product ID in the following commands (replace `PRODUCT_ID`):
 
-```bash
+```
 curl -i -b admin-cookies.txt -X PATCH "$BASE_URL/api/products/PRODUCT_ID" \
   -H 'Content-Type: application/json' -d '{"stock_quantity":8}'
 curl -i -b admin-cookies.txt -X PATCH "$BASE_URL/api/products/PRODUCT_ID" \
   -H 'Content-Type: application/json' -d '{"is_active":0}'
 ```
 
-Expected: 201 for creation, 200 for valid updates, 409 for duplicate SKU, and 400 for invalid data. Customer write restrictions should also be checked (expected 403); the existing frontend guide identifies these direct checks as requiring additional testing.
+Expected: 201 for creation, 200 for valid updates, 409 for duplicate SKU, and 400 for invalid data. Customer requests to administrator-only product creation and
+update endpoints should return HTTP 403. These restrictions can
+be verified using an authenticated customer session.
 
 ### Shopping Cart API
 
 Choose an active product with sufficient stock; the example assumes product 1 has at least three units available and the cart is empty.
 
-```bash
+```
 curl -i -b customer-cookies.txt "$BASE_URL/api/cart"
 curl -i -b customer-cookies.txt -X POST "$BASE_URL/api/cart/items" \
   -H 'Content-Type: application/json' -d '{"product_id":1,"quantity":2}'
@@ -233,7 +313,7 @@ curl -i -b customer-cookies.txt -X POST "$BASE_URL/api/cart/items" \
 
 Expected: 201 for the first add and 200 for the second, with quantity 3 and the same cart item ID. Replace `CART_ITEM_ID` with the returned ID:
 
-```bash
+```
 curl -i -b customer-cookies.txt -X PUT "$BASE_URL/api/cart/items/CART_ITEM_ID" \
   -H 'Content-Type: application/json' -d '{"quantity":1}'
 curl -i -b customer-cookies.txt -X DELETE "$BASE_URL/api/cart/items/CART_ITEM_ID"
@@ -246,7 +326,7 @@ Verify that invalid quantities return 400, unavailable products return 404 when 
 
 Add an available product to the empty cart before checkout:
 
-```bash
+```
 curl -i -b customer-cookies.txt -X POST "$BASE_URL/api/cart/items" \
   -H 'Content-Type: application/json' -d '{"product_id":1,"quantity":1}'
 curl -i -b customer-cookies.txt -X POST "$BASE_URL/api/orders/checkout"
@@ -259,7 +339,7 @@ Replace `ORDER_ID` with the ID returned by checkout. Verify HTTP 201 for success
 
 ### Logout and Cleanup
 
-```bash
+```
 curl -i -b customer-cookies.txt -X POST "$BASE_URL/api/auth/logout"
 rm -f customer-cookies.txt
 ```
@@ -318,7 +398,7 @@ Jest is installed as a development dependency. The unit tests isolate controller
 
 From `backend/`:
 
-```bash
+```
 npm test
 npm test -- --verbose
 npm test -- --verbose tests/orderController.test.js
@@ -365,8 +445,94 @@ The report covers the three controller files loaded by the tests, not the entire
 | CORS error | Check `FRONTEND_URL`, frontend proxy settings and credential handling |
 | Dependency error | Verify Node.js compatibility and run `npm ci` from `backend/` |
 
+### Dependency Security
+
+During production deployment preparation, the backend
+dependencies were reviewed using npm security auditing tools.
+
+The unused `sqlite3` npm package was identified as the source
+of an indirect high-severity vulnerability involving the
+`tar` package.
+
+The application already uses `better-sqlite3` for database
+operations, so the unused `sqlite3` dependency was removed.
+
+The following commands were used during dependency
+investigation and verification:
+
+```
+npm audit
+npm audit --omit=dev
+npm explain tar
+npm ls sqlite3
+npm ls better-sqlite3
+```
+
+#### Security Audit Results
+
+| Severity | Before Cleanup | After Cleanup |
+|----------|---------------:|--------------:|
+| High | 1 | 0 |
+| Moderate | 19 | 19 |
+| Production vulnerabilities | 1 | 0 |
+
+After removing the unused dependency, the production dependency
+audit reported zero known vulnerabilities at the time of testing.
+
+The remaining moderate vulnerabilities were associated with
+development dependencies.
+
+Forced dependency upgrades or downgrades were avoided to
+prevent unnecessary compatibility issues.
+
+Backend unit tests, database connectivity, database integrity,
+and server startup were verified following the dependency
+cleanup.
+
 Do not commit environment secrets, local databases, session cookie files, `node_modules/` or generated `coverage/` reports.
 
 ## 13. Current Status
 
-Authentication, product management, shopping cart and order processing routes are implemented in the backend. The three automated unit test suites pass. Full frontend-to-backend cart persistence and checkout integration should be verified separately; see [Frontend Setup and Testing](FRONTEND_SETUP.md). Administrator-wide order management is not exposed by the current order routes.
+The backend has been implemented, integrated with the frontend,
+tested, and deployed to Railway.
+
+The following functionality has been completed:
+
+- User registration and authentication
+- Persistent session management
+- Role-based authentication and authorization
+- Product and inventory management
+- Persistent shopping cart management
+- Transactional checkout and order processing
+- Automatic inventory deduction
+- Inventory transaction recording
+- Customer order history and order details
+- Automated backend unit testing
+- Manual REST API testing
+- Database integration and integrity testing
+- Production database initialization
+- Persistent production database and session storage
+- Production dependency security review
+- Frontend and backend integration
+- Basic production functional testing
+
+All 37 automated backend unit tests passed successfully.
+
+### Production URLs
+
+- Frontend: https://techstore-frontend-mu.vercel.app/
+- Backend: https://storefront-inventory-management-production.up.railway.app
+- Backend Health Check: https://storefront-inventory-management-production.up.railway.app/api/health
+- Frontend API Health Check: https://techstore-frontend-mu.vercel.app/api/health
+
+### Current Limitations
+
+- Purchases are simulated without real payment processing.
+- Administrator-wide order management is not implemented.
+- Automated unit testing focuses on three selected controller
+  functions rather than the entire backend.
+- Concurrent checkout testing was performed against a single
+  backend process.
+
+For production deployment instructions, refer to the
+[Production Deployment Guide](DEPLOYMENT_SETUP.md).
