@@ -84,6 +84,39 @@ The database was opened using:
 sqlite3 database/store.db
 ```
 
+### Automatic Database Initialization
+
+An automatic database initialization script was introduced during
+production deployment preparation.
+
+The initialization script is located at:
+
+`backend/database/init.js`
+
+From the `backend/` directory, run:
+
+```bash
+npm run db:init
+```
+
+The initialization script:
+
+- Resolves the configured database directory.
+- Creates the database directory if it does not exist.
+- Creates the SQLite database if it does not exist.
+- Reads the schema from `database/schema.sql`.
+- Creates the required tables and indexes.
+- Enables foreign-key enforcement.
+- Configures Write-Ahead Logging (WAL).
+- Configures a database busy timeout.
+- Executes schema initialization within a transaction.
+
+The initialization process can be executed multiple times without
+resetting existing application data.
+
+This command is used for both local development and production
+deployment.
+
 ### Database Verification
 
 The following SQLite commands were executed:
@@ -162,6 +195,41 @@ The inventory transactions recorded the initial stock quantities for all five pr
 Existing product records are not overwritten when the seed script is executed again.
 
 During Product API integration, the existing sample products were updated with their corresponding image URLs without resetting the database or modifying inventory quantities.
+
+### Database Seeding in Production
+
+The same seed script is used for both local development and
+production environments.
+
+The seed script resolves the database location using the
+configured `DATABASE_DIR` environment variable.
+
+Before running the seed script, configure the following
+environment variables:
+
+- `ADMIN_PASSWORD`
+- `CUSTOMER_PASSWORD`
+
+To populate the database, run:
+
+```bash
+npm run db:seed
+```
+
+The seed script:
+
+- Hashes user passwords using bcryptjs.
+- Inserts sample users and products.
+- Creates shopping carts for customer accounts.
+- Records initial inventory transactions for newly inserted products.
+- Avoids overwriting existing users and products.
+- Preserves existing inventory quantities.
+
+Database seeding is performed separately from production startup
+to avoid automatically inserting sample data during every deployment.
+
+Production credentials are managed through Railway environment
+variables and are not committed to the GitHub repository.
 
 ---
 
@@ -369,9 +437,17 @@ The following business rules have been implemented in the backend:
 
 - Passwords are stored as bcrypt hashes.
 - Admin and customer roles are distinguished using the `role` column.
-- Admin users can also be permitted to use customer functionality through backend authorization rules.
+- Administrator and customer functionality is separated through role-based authorization and frontend access controls.Shopping carts are created for customer accounts, while administrator accounts are responsible for product and inventory management.
 - Public registration does not allow users to assign themselves the admin role.
 - Database files, environment variables, and dependencies should not be committed to Git.
+- Production database files are stored on a persistent Railway volume.
+- Database paths are configured through environment variables.
+- Production passwords and session secrets are managed through Railway.
+- Application and session database files are excluded from version control.
+- Database initialization does not reset existing application data.
+- Sample data insertion is not automatically executed during deployment.
+- The unused `sqlite3` npm dependency was removed to resolve a
+  production dependency security vulnerability.
 
 ### Recommended `.gitignore` Entries
 
@@ -385,22 +461,219 @@ database/*.db-shm
 
 ---
 
-## 8. Current Progress
+## Production Database Configuration
 
-The following tasks have been completed:
+### Deployment Platform
 
-- [x] Integrated user registration with the database
-- [x] Implemented persistent session storage
-- [x] Implemented Shopping Cart API database operations
-- [x] Implemented transactional order processing
-- [x] Implemented automatic inventory deduction during checkout
-- [x] Recorded inventory sale transactions
-- [x] Verified historical purchase prices
-- [x] Tested transaction rollback
-- [x] Tested competing checkout requests
-- [x] Verified order ownership and access restrictions
-- [x] Verified inventory consistency
-- [x] Verified database integrity after checkout
+Railway is used to host the Node.js and Express backend and
+provide persistent storage for the SQLite databases.
+
+SQLite was retained for production deployment because it
+satisfies the project's database requirements without requiring
+a separate database server.
+
+### Database Path Configuration
+
+A centralized database path configuration file was introduced:
+
+`backend/config/paths.js`
+
+This file resolves the storage locations for both the application
+database and the session database.
+
+| Environment | Application Database | Session Database |
+|-------------|----------------------|------------------|
+| Local Development | `backend/database/store.db` | `backend/database/sessions.db` |
+| Production | `/data/store.db` | `/data/sessions.db` |
+
+The database location is controlled through the `DATABASE_DIR`
+environment variable.
+
+For Railway production deployment:
+
+```env
+DATABASE_DIR=/data
+```
+
+### Persistent Storage
+
+A persistent Railway volume is mounted at `/data`.
+
+The volume stores:
+
+- `store.db` – Application data, including users, products,
+  carts, orders, and inventory transactions.
+- `sessions.db` – Persistent user authentication sessions.
+
+Using a persistent volume allows database files to be retained
+independently of the application's deployment filesystem.
+
+### Production Database Initialization
+
+The production startup command is:
+
+```bash
+npm run start:production
+```
+
+This command executes database initialization before starting
+the Express server.
+
+The initialization script creates missing database tables and
+indexes without deleting existing records.
+
+Sample data insertion is performed separately using:
+
+```bash
+npm run db:seed
+```
+
+### Database Connection Configuration
+
+The application uses `better-sqlite3` for database operations.
+
+The following SQLite settings are configured:
+
+| Setting | Value | Purpose |
+|---------|-------|---------|
+| Foreign Keys | `ON` | Enforces referential integrity |
+| Journal Mode | `WAL` | Improves database read/write concurrency |
+| Busy Timeout | `5000` ms | Allows waiting for temporary database locks |
+
+The application uses a single backend service instance with
+persistent SQLite storage.
+
+### Production Database Architecture
+
+```text
+Node.js + Express Backend (Railway)
+              |
+              v
+     Database Path Configuration
+          (config/paths.js)
+              |
+              v
+    Persistent Railway Volume
+             /data
+              |
+              +-- store.db
+              |
+              +-- sessions.db
+```
+
+For additional deployment instructions, refer to the
+[Production Deployment Guide](DEPLOYMENT_SETUP.md).
+
+## Production Database Testing
+
+### Local Production Configuration Testing
+
+Before deploying the backend to Railway, the production database
+configuration was tested locally using a temporary database
+directory.
+
+The following checks were performed:
+
+| Test | Result |
+|------|--------|
+| Custom database directory creation | Passed |
+| Automatic database initialization | Passed |
+| Creation of all seven application tables | Passed |
+| Repeated database initialization | Passed |
+| Sample data insertion | Passed |
+| Repeated database seeding without duplicate records | Passed |
+| Foreign-key integrity verification | Passed |
+| Database integrity verification | Passed |
+| Backend startup using the production startup command | Passed |
+| Backend health endpoint verification | Passed |
+| Automated backend unit tests (37 tests) | Passed |
+
+### Railway Database Verification
+
+After deploying the backend, the production environment was
+accessed using Railway SSH.
+
+The following checks were performed:
+
+- Verified that `DATABASE_DIR` was configured as `/data`.
+- Verified that the application database existed on the
+  persistent volume.
+- Verified that the session database existed on the
+  persistent volume.
+- Verified database connectivity using `better-sqlite3`.
+- Verified database integrity.
+- Verified foreign-key integrity.
+- Executed the database seed script in the production environment.
+- Verified backend connectivity through the health endpoint.
+- Performed basic functional testing using the deployed application.
+
+### Database Integrity Checks
+
+The following SQLite commands were used during database
+verification:
+
+```sql
+PRAGMA integrity_check;
+PRAGMA foreign_key_check;
+```
+
+The database integrity check returned `ok`, and the foreign-key
+check returned no violations.
+
+### Production Health Endpoints
+
+- Railway Backend:
+  https://storefront-inventory-management-production.up.railway.app/api/health
+
+- Vercel Frontend API:
+  https://techstore-frontend-mu.vercel.app/api/health
+
+### Testing Scope
+
+Persistent storage configuration and database accessibility
+were verified in the production environment.
+
+A separate controlled test of database and session persistence
+across application redeployments was not performed.
+
+## Current Progress
+
+The database implementation, backend integration, and production
+deployment have been completed.
+
+The following database-related functionality has been implemented
+and verified:
+
+- Relational database design and ER diagram
+- Database schema creation
+- Primary-key and foreign-key relationships
+- Database constraints and indexes
+- Sample data insertion
+- User registration and authentication
+- Persistent session storage
+- Product and inventory management
+- Shopping cart persistence
+- Transactional checkout and order processing
+- Automatic inventory deduction
+- Inventory transaction recording
+- Historical order price preservation
+- Transaction rollback testing
+- Concurrent checkout testing
+- Database integrity verification
+- Environment-based database path configuration
+- Automatic database initialization
+- Production database deployment on Railway
+- Persistent application and session database storage
+- Basic production functional testing
+
+The database supports the deployed storefront and inventory
+management application.
+
+For backend API documentation, refer to the
+[Backend Setup Guide](BACKEND_SETUP.md).
+
+For production deployment instructions, refer to the
+[Production Deployment Guide](DEPLOYMENT_SETUP.md).
 
 ---
 

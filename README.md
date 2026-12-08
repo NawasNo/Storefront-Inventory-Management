@@ -6,7 +6,7 @@ A full-stack e-commerce application that combines an online storefront with an i
 
 We created this project to better understand how a full-stack web application is designed, developed, and integrated. Our goal was to build an application that combines the functionality of an online store with the administrative tools needed to manage products, inventory, and customer orders.
 
-The application is designed for two types of users: customers and administrators. Customers can create accounts, browse products, manage their shopping carts, and complete simulated purchases. Administrators can manage products, update inventory, and review customer orders.
+The application is designed for two types of users: customers and administrators. Customers can create accounts, browse products, manage their shopping carts, and complete simulated purchases. Administrators can manage products, update inventory, and control product availability.
 
 Throughout this project, we applied concepts covered in CS465P, including frontend development, backend development, RESTful APIs, database management, authentication, and application integration.
 
@@ -126,9 +126,19 @@ The application is designed to simulate purchases and does not process real paym
 
 ## Development Status
 
-The application has been developed, integrated, and deployed to a production environment.
+The application has been developed, integrated, and successfully
+deployed to a production environment.
 
-The frontend and backend are connected through RESTful API endpoints, with SQLite providing persistent data storage. Local testing and production customer side testing have been completed successfully.
+The frontend and backend communicate through RESTful API endpoints,
+with SQLite providing persistent storage for application data and
+user sessions.
+
+Local database testing, manual REST API testing, automated backend
+unit testing, frontend integration testing, and basic production
+testing have been completed successfully.
+
+The application supports simulated purchases and does not process
+real payments.
 
 ## Deployment
 
@@ -137,6 +147,7 @@ The application is deployed using Vercel for the frontend and Railway for the ba
 | Service | Platform | URL |
 |---------|----------|-----|
 | Frontend | Vercel | [TechStore](https://techstore-frontend-mu.vercel.app) |
+| Frontend API Health Check | Vercel | [Health Check](https://techstore-frontend-mu.vercel.app/api/health) |
 | Backend | Railway | [Backend Server](https://storefront-inventory-management-production.up.railway.app) |
 | API Health Check | Railway | [Health Check](https://storefront-inventory-management-production.up.railway.app/api/health) |
 
@@ -151,13 +162,58 @@ The application is deployed using Vercel for the frontend and Railway for the ba
 ### Backend Deployment
 
 - Hosted on Railway
-- Runs the Node.js and Express application
-- Uses SQLite for application data and session storage
+- Connected to the GitHub repository
+- Runs Node.js 24 and Express
+- Uses SQLite for application data and persistent session storage
 - Uses environment variables for production configuration
-- Initializes the database schema during production startup
-- Configured to use persistent database storage
+- Uses a persistent Railway volume mounted at `/data`
+- Stores `store.db` and `sessions.db` on the persistent volume
+- Automatically initializes the database schema during production startup
+- Uses `npm run start:production` as the production start command
+- Uses HTTPS and secure session cookies in production
+- Automatically deploys changes merged into the main branch
 
-Production environment variables and credentials are managed securely through the hosting platform and are not included in the GitHub repository.
+Production environment variables and credentials are managed securely
+through the hosting platform and are not included in the GitHub
+repository.
+
+### Production Architecture
+
+```text
+User Browser
+     |
+     v
+React Frontend (Vercel)
+     |
+     | HTTPS /api/* requests
+     v
+Vercel API Rewrites
+     |
+     v
+Node.js + Express Backend (Railway)
+     |
+     v
+better-sqlite3
+     |
+     v
+Persistent Railway Volume (/data)
+     |
+     +-- store.db
+     +-- sessions.db
+```
+
+The frontend uses Vercel rewrites to forward API requests to the
+Railway backend. This allows the frontend to communicate with the
+backend through same-origin API requests and supports session-based
+authentication.
+
+Railway was selected for backend deployment because the application
+requires persistent writable storage for its SQLite database and
+session database.
+
+For detailed deployment configuration, environment variables,
+database initialization, and troubleshooting instructions, refer
+to the [Production Deployment Guide](docs/DEPLOYMENT_SETUP.md).
 
 ## Project Structure
 
@@ -231,6 +287,7 @@ Storefront-Inventory-Management/
 │   ├── BACKEND_SETUP.md
 │   ├── DATABASE_SETUP.md
 │   ├── FRONTEND_SETUP.md
+│   ├── DEPLOYMENT_SETUP.md
 │   ├── ER-diagram.pdf
 │   └── ER-diagram.png
 ├── .env.example
@@ -265,10 +322,13 @@ Storefront-Inventory-Management/
 
 Before setting up the application, make sure the following are installed:
 
-- Node.js
+- Node.js 24 (recommended)
 - npm
 - Git
-- SQLite
+- SQLite CLI
+
+Node.js 24 is recommended to maintain consistency with the production
+backend environment.
 
 ## Getting Started
 
@@ -401,6 +461,51 @@ Detailed project documentation is available in the `docs/` directory.
 | [Entity-Relationship Diagram (PDF)](docs/ER-diagram.pdf) | Database design and table relationships |
 | [Entity-Relationship Diagram (PNG)](docs/ER-diagram.png) | Visual representation of the database design |
 | [Backend Setup and Testing](docs/BACKEND_SETUP.md) | Backend configuration, REST API documentation, manual API testing, automated unit testing, and code coverage |
+| [Production Deployment Guide](docs/DEPLOYMENT_SETUP.md) | Railway and Vercel deployment, environment configuration, persistent storage, database initialization, production testing, and troubleshooting |
+
+## References and Resources
+
+The following technologies, libraries, tools, and documentation
+supported the development of this project.
+
+### Frontend Development
+
+| Resource | Purpose |
+|----------|---------|
+| [React](https://react.dev/) | Component-based frontend development |
+| [Vite](https://vite.dev/) | Frontend development server and production builds |
+| [MDN Web Docs](https://developer.mozilla.org/) | JavaScript, HTML, CSS, and Fetch API |
+| [ESLint](https://eslint.org/) | JavaScript code quality and linting |
+
+### Backend Development and Database
+
+| Resource | Purpose |
+|----------|---------|
+| [Node.js](https://nodejs.org/docs/latest/api/) | Backend runtime |
+| [Express.js](https://expressjs.com/) | REST API development and middleware |
+| [SQLite](https://www.sqlite.org/docs.html) | Relational database design, SQL, and transactions |
+| [dbdiagram.io](https://dbdiagram.io/) | Entity-relationship diagram design |
+
+Additional backend libraries and their documentation are listed
+in the Additional Libraries section.
+
+### Testing and Version Control
+
+| Resource | Purpose |
+|----------|---------|
+| [Jest](https://jestjs.io/docs/getting-started) | Automated unit testing and code coverage |
+| [cURL](https://curl.se/docs/) | Manual REST API testing |
+| [Git](https://git-scm.com/doc) | Version control and branch management |
+| [GitHub Docs](https://docs.github.com/) | Pull requests, collaboration, and code reviews |
+| [npm Docs](https://docs.npmjs.com/) | Dependency management and security auditing |
+
+### Deployment
+
+| Resource | Purpose |
+|----------|---------|
+| [Railway Documentation](https://docs.railway.com/) | Backend deployment and configuration |
+| [Railway Volumes](https://docs.railway.com/guides/volumes) | Persistent SQLite database storage |
+| [Vercel Documentation](https://vercel.com/docs) | Frontend deployment and configuration |
 
 ## Team Members
 
